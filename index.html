@@ -147,7 +147,7 @@ textarea{width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1px sol
             <div><label>Total descuentos del desprendible</label><input id="iTotDesc" class="money" inputmode="numeric" value="0"><div class="ayuda">Incluye salud y todas las libranzas actuales.</div></div>
             <div id="boxRecoger"><label>Cuotas a recoger</label><input id="iRecoger" class="money" inputmode="numeric" value="0"><div class="ayuda">Cuotas de las obligaciones que se compran (liberan cupo).</div></div>
             <div id="boxProyP" style="display:none"><label>Pensión con aumento</label><input id="iPensionP" readonly></div>
-            <div id="boxProyL" style="display:none"><label>Salud proyectada (4%)</label><input id="iLeyP" readonly></div>
+            <div id="boxProyL" style="display:none"><label id="lblLeyP">Salud proyectada</label><input id="iLeyP" readonly></div>
             <div><label>Descuentos que permanecen</label><input id="iPermanecen" readonly><div class="ayuda" id="ayudaPerm"></div></div>
           </div>
           <div style="margin-top:14px" id="boxCarteras">
@@ -249,11 +249,12 @@ textarea{width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1px sol
       </div>
       <div class="card">
         <h2>Proyección con aumento</h2>
-        <p class="ayuda" style="margin-top:0">Disponible solo para la pagaduría elegida y pensiones de hasta 1 SMMLV. Calcula la pensión con el aumento y la salud (4%) sobre ese valor, y bloquea los demás perfiles de comisión.</p>
+        <p class="ayuda" style="margin-top:0">Solo para la pagaduría elegida. El sistema detecta si la pensión es de salario mínimo o mayor y aplica el % que corresponde; la salud se recalcula sobre la pensión con aumento. En libre inversión bloquea los demás perfiles; en compra de cartera deja elegir todos.</p>
         <div class="campos">
-          <div><label>Aumento proyectado (%)</label><input id="aPrPct" inputmode="decimal"></div>
+          <div><label>Aumento pensión de salario mínimo (%)</label><input id="aPrPctMin" inputmode="decimal"></div>
+          <div><label>Aumento pensión mayor a 1 SMMLV (%)</label><input id="aPrPctMayor" inputmode="decimal"></div>
           <div><label>Pagaduría</label><select id="aPrPag"></select></div>
-          <div><label>Único perfil permitido</label><select id="aPrPerfil"></select></div>
+          <div><label>Perfil en libre inversión</label><select id="aPrPerfil"></select></div>
         </div>
       </div>
       <div class="card">
@@ -262,7 +263,7 @@ textarea{width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1px sol
       </div>
       <div class="card">
         <h2>Pagadurías</h2>
-        <p class="ayuda" style="margin-top:0">Agrega o elimina pagadurías. "Fórmula CREMIL" calcula el 50% sobre la pensión bruta (la salud va incluida en el total de descuentos).</p>
+        <p class="ayuda" style="margin-top:0">Agrega, elimina u ordena las pagadurías con ↑ ↓ (así aparecen en el liquidador). "Fórmula CREMIL" calcula el 50% sobre la pensión bruta (la salud va incluida en el total de descuentos).</p>
         <div style="overflow-x:auto"><table class="tabla"><thead><tr><th>Pagaduría</th><th>Activa</th><th>Plazo máximo (meses)</th><th>Colchón ($)</th><th>Fórmula</th><th></th></tr></thead><tbody id="aPags"></tbody></table></div>
         <button class="btn btn-s" id="aPagAdd" type="button" style="padding:8px 12px;font-size:13px;margin-top:8px">+ Agregar pagaduría</button>
       </div>
@@ -272,8 +273,30 @@ textarea{width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1px sol
         <div id="aPol"></div>
         <button class="btn btn-s" id="aPolAdd" type="button" style="padding:8px 12px;font-size:13px">+ Agregar sección</button>
       </div>
+      <div class="card">
+        <h2>🔒 Clave del administrador</h2>
+        <p class="ayuda" style="margin-top:0">Déjalo vacío para conservar la clave actual. La nueva clave aplica para todos al guardar los cambios.</p>
+        <div class="campos">
+          <div><label>Nueva clave</label><input id="aClave1" type="password" autocomplete="new-password"></div>
+          <div><label>Repite la nueva clave</label><input id="aClave2" type="password" autocomplete="new-password"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>🔑 Publicación automática en GitHub</h2>
+        <p class="ayuda" style="margin-top:0">Con la clave guardada, el botón <b>Guardar</b> publica los cambios directo en GitHub y todos los asesores los ven en 1–2 minutos. La clave queda solo en este navegador; nunca se publica.</p>
+        <div class="campos">
+          <div class="full"><label>Clave de acceso de GitHub (token)</label><input id="ghToken" type="password" placeholder="github_pat_…" autocomplete="off"></div>
+          <div><label>Cuenta</label><input id="ghOwner" placeholder="comercialbanki-glitch"></div>
+          <div><label>Repositorio</label><input id="ghRepo" placeholder="Agenda-Banki"></div>
+        </div>
+        <div class="acciones" style="margin-top:10px">
+          <button class="btn btn-s" id="ghGuardar" type="button">Guardar clave y probar</button>
+          <button class="btn btn-s" id="ghOlvidar" type="button">Quitar clave</button>
+        </div>
+        <div class="msg" id="ghMsg"></div>
+      </div>
       <div class="acciones" style="max-width:520px">
-        <button class="btn btn-p" id="admGuardar" type="button">💾 Guardar y descargar config.json</button>
+        <button class="btn btn-p" id="admGuardar" type="button">💾 Guardar cambios</button>
         <button class="btn btn-s" id="admSalir" type="button">Salir</button>
       </div>
       <div class="msg" id="admMsg2"></div>
@@ -289,7 +312,7 @@ const DEFAULTS = {
   "libre":  {"nombre":"Libre inversión","gmf":0.4,"gmfBase":"monto","adicionales":[]},
   "compra": {"nombre":"Compra de cartera","gmf":0.4,"gmfBase":"monto","adicionales":[]}
  },
- "proyeccion": {"pct":8,"pagaduria":"Colpensiones","perfil":3},
+ "proyeccion": {"pctMin":10,"pctMayor":5,"pagaduria":"Colpensiones","perfil":3},
  "campana": {"activa":false,"nombre":"","desde":"","hasta":"","bono":0,"aplica":"todos","perfiles":[],"detalle":[]},
  "tasaMV": 1.65,
  "seguroMillon": 1200,
@@ -530,6 +553,8 @@ function init(){
   $('admEntrar').addEventListener('click',entrarAdmin);
   $('admClave').addEventListener('keydown',e=>{if(e.key==='Enter')entrarAdmin();});
   $('admGuardar').addEventListener('click',guardarAdmin);
+  $('ghGuardar').addEventListener('click',ghGuardarClave);
+  $('ghOlvidar').addEventListener('click',()=>{try{localStorage.removeItem(GH_KEY);}catch(e){} ghPintar();});
   $('aPagAdd').addEventListener('click',()=>$('aPags').appendChild(filaPag({nombre:'',activa:true,plazoMax:180,colchon:5000,formula:'general'})));
   $('aPolAdd').addEventListener('click',()=>$('aPol').appendChild(polBloque({titulo:'',reglas:[]})));
   $('admSalir').addEventListener('click',()=>{esAdmin=false;$('admPanel').style.display='none';$('admLogin').style.display='block';$('admClave').value='';calcular();});
@@ -613,22 +638,27 @@ function calcular(){
   const recoger = esLibre ? 0 : num($('iRecoger').value);
   /* proyección con aumento */
   const PR = CFG.proyeccion;
-  const elegible = pag.nombre===PR.pagaduria && pension>0 && pension<=SMMLV;
+  const elegible = pag.nombre===PR.pagaduria && pension>0;
+  const esMin = pension<=SMMLV;
+  const pctAum = Number(esMin ? PR.pctMin : PR.pctMayor)||0;
+  const pctTxt = String(pctAum).replace('.',',');
+  const lockPerf = proy && tipo!=='compra';
   if(!elegible) proy=false; else if(!eraElegible) proy=true;
   eraElegible=elegible;
   $('btnProy').disabled = !elegible;
-  $('btnProy').textContent = `Con aumento (+${String(PR.pct).replace('.',',')}%)`;
+  $('btnProy').textContent = `Con aumento (+${pctTxt}%)`;
   document.querySelectorAll('#proy button').forEach(x=>x.classList.toggle('activo',(x.dataset.p==='1')===proy));
   $('ayudaProy').innerHTML = elegible
-    ? (proy ? `Pensión con aumento: <b>${$$(pension*(1+PR.pct/100))}</b> · salud 4%: <b>${$$(r100(Math.round(pension*(1+PR.pct/100))*4/100))}</b>. Solo aplica el ${CFG.perfiles[PR.perfil]?CFG.perfiles[PR.perfil].nombre:'perfil asignado'}.` : `Disponible: pensión de salario mínimo en ${PR.pagaduria}.`)
-    : `Solo para pensiones de salario mínimo (hasta ${$$(SMMLV)}) en ${PR.pagaduria}.`;
+    ? (proy ? `${esMin?'Pensión de salario mínimo':'Pensión mayor a 1 SMMLV'}: aumento del <b>${pctTxt}%</b>. ${tipo==='compra'?'Compra de cartera: puedes elegir cualquier perfil.':'Libre inversión: solo aplica el '+(CFG.perfiles[PR.perfil]?CFG.perfiles[PR.perfil].nombre:'perfil asignado')+'.'}` : `Disponible para ${PR.pagaduria}: ${esMin?'salario mínimo +'+pctTxt+'%':'pensión mayor a 1 SMMLV +'+pctTxt+'%'}.`)
+    : `Solo para pensiones de ${PR.pagaduria}.`;
   const perfIdx = Math.min(Math.max(0,PR.perfil), CFG.perfiles.length-1);
-  [...$('iPerfil').options].forEach((o,i)=>{o.disabled = proy && i!==perfIdx;});
-  if(proy) $('iPerfil').value = perfIdx;
-  $('iPerfil').disabled = proy;
-  $('ayudaPerfil').textContent = proy ? `Bloqueado: la proyección con aumento solo va con ${CFG.perfiles[perfIdx].nombre}.` : '';
-  const fx = proy ? 1+PR.pct/100 : 1;
-  const pensionC = Math.round(pension*fx), leyC = !proy||esCremil ? ley : r100(pensionC*4/100);
+  [...$('iPerfil').options].forEach((o,i)=>{o.disabled = lockPerf && i!==perfIdx;});
+  if(lockPerf) $('iPerfil').value = perfIdx;
+  $('iPerfil').disabled = lockPerf;
+  $('ayudaPerfil').textContent = lockPerf ? `Bloqueado: en libre inversión con proyección solo va ${CFG.perfiles[perfIdx].nombre}.` : '';
+  const fx = proy ? 1+pctAum/100 : 1;
+  const pensionC = Math.round(pension*fx), leyC = !proy||esCremil ? ley : r100(pensionC*pl/100);
+  $('lblLeyP').textContent=`Salud proyectada (${pl}%)`;
   $('boxProyP').style.display=$('boxProyL').style.display=proy?'block':'none';
   $('iPensionP').value=$$(pensionC); $('iLeyP').value=$$(leyC);
   const permanecen = Math.max(0, totDesc - ley - recoger);
@@ -669,7 +699,7 @@ function calcular(){
   if(!E.ok) err.push('Selecciona la fecha de nacimiento.');
   if(!tipo) err.push('Selecciona el tipo de crédito: Libre inversión o Compra de cartera.');
   if(tipo==='compra' && !carteras.length) av.push('Compra de cartera: agrega las obligaciones a comprar con su saldo.');
-  if(proy) av.push(`Proyección con aumento del ${String(PR.pct).replace('.',',')}%: el crédito se ajusta al decreto de aumento de la pensión.`);
+  if(proy) av.push(`Proyección con aumento del ${pctTxt}%: el crédito se ajusta al decreto de aumento de la pensión.`);
   if(monto>0 && neto<=0) err.push('El monto no alcanza para cubrir las compras de cartera y el descuento FGA.');
   if(modo==='max' && tope && maxCap>tope.montoMax) av.push(`El monto queda limitado por la edad (${$$(tope.montoMax)}).`);
   const est=$('estado');
@@ -784,7 +814,7 @@ function pintarPolEditor(pol){ const box=$('aPol'); box.innerHTML=''; pol.forEac
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 async function entrarAdmin(){
   let h=''; try{h=await sha($('admClave').value);}catch(e){}
-  if(h!==ADMIN_HASH){ $('admMsg').style.color='var(--mal)'; $('admMsg').textContent='Clave incorrecta.'; return; }
+  if(h!==(CFG.adminHash||ADMIN_HASH)){ $('admMsg').style.color='var(--mal)'; $('admMsg').textContent='Clave incorrecta.'; return; }
   esAdmin=true; $('admMsg').textContent=''; $('admLogin').style.display='none'; $('admPanel').style.display='block'; llenarAdmin(); calcular();
 }
 function llenarAdmin(){
@@ -803,13 +833,14 @@ function llenarAdmin(){
     const tb=box.querySelector('tbody'); CFG.tipos[box.dataset.tipo].adicionales.forEach(a=>tb.appendChild(filaAdic(a)));
     box.querySelector('.tAdd').addEventListener('click',()=>tb.appendChild(filaAdic({nombre:'',tipo:'fijo',valor:0})));
   });
+  ghPintar();
   const CA=CFG.campana;
   $('aCaOn').checked=!!CA.activa; $('aCaNom').value=CA.nombre||''; $('aCaDesde').value=CA.desde||''; $('aCaHasta').value=CA.hasta||'';
   $('aCaBono').value=fmtMil(CA.bono||0); $('aCaAplica').value=CA.aplica||'todos'; $('aCaDet').value=(CA.detalle||[]).join('\n');
   $('aCaPerf').innerHTML=CFG.perfiles.map((p,i)=>`<label><input type="checkbox" value="${i}" ${CA.perfiles.includes(i)?'checked':''}> ${esc(p.nombre)}</label>`).join('');
   bindMoney($('aCaBono'),()=>{});
   const PR=CFG.proyeccion;
-  $('aPrPct').value=String(PR.pct).replace('.',',');
+  $('aPrPctMin').value=String(PR.pctMin).replace('.',','); $('aPrPctMayor').value=String(PR.pctMayor).replace('.',',');
   $('aPrPag').innerHTML=CFG.pagadurias.map(p=>`<option ${p.nombre===PR.pagaduria?'selected':''}>${p.nombre}</option>`).join('');
   $('aPrPerfil').innerHTML=CFG.perfiles.map((p,i)=>`<option value="${i}" ${i===PR.perfil?'selected':''}>${p.nombre}</option>`).join('');
 
@@ -817,11 +848,13 @@ function llenarAdmin(){
 }
 function filaPag(p){
   const tr=document.createElement('tr');
-  tr.innerHTML=`<td><input class="pN" placeholder="Nombre"></td><td><input type="checkbox" class="pA" style="width:auto"></td><td><select class="pP">${PLAZOS.map(x=>`<option>${x}</option>`).join('')}</select></td><td><input class="pC" inputmode="numeric"></td><td><select class="pF"><option value="general">General</option><option value="cremil">CREMIL</option></select></td><td><button type="button" class="btn btn-x" style="width:36px" title="Eliminar pagaduría">✕</button></td>`;
+  tr.innerHTML=`<td><input class="pN" placeholder="Nombre"></td><td><input type="checkbox" class="pA" style="width:auto"></td><td><select class="pP">${PLAZOS.map(x=>`<option>${x}</option>`).join('')}</select></td><td><input class="pC" inputmode="numeric"></td><td><select class="pF"><option value="general">General</option><option value="cremil">CREMIL</option></select></td><td style="white-space:nowrap"><button type="button" class="btn btn-s pUp" style="width:34px;padding:6px 0" title="Subir">↑</button> <button type="button" class="btn btn-s pDn" style="width:34px;padding:6px 0" title="Bajar">↓</button> <button type="button" class="btn btn-x" style="width:34px" title="Eliminar pagaduría">✕</button></td>`;
   tr.querySelector('.pN').value=p.nombre||''; tr.querySelector('.pA').checked=p.activa!==false;
   tr.querySelector('.pP').value=String(PLAZOS.includes(p.plazoMax)?p.plazoMax:180); tr.querySelector('.pC').value=fmtMil(p.colchon||0);
   tr.querySelector('.pF').value=p.formula==='cremil'?'cremil':'general';
   bindMoney(tr.querySelector('.pC'),()=>{});
+  tr.querySelector('.pUp').addEventListener('click',()=>{ const p=tr.previousElementSibling; if(p) tr.parentNode.insertBefore(tr,p); });
+  tr.querySelector('.pDn').addEventListener('click',()=>{ const n=tr.nextElementSibling; if(n) tr.parentNode.insertBefore(n,tr); });
   tr.querySelector('.btn-x').addEventListener('click',()=>{ if(confirm('¿Eliminar la pagaduría '+(tr.querySelector('.pN').value||'')+'?')) tr.remove(); });
   return tr;
 }
@@ -834,6 +867,38 @@ function filaAdic(a){
   v.addEventListener('input',fmtV); tr.querySelector('.adT').addEventListener('change',()=>{v.value='';});
   tr.querySelector('.btn-x').addEventListener('click',()=>tr.remove());
   return tr;
+}
+/* ---------- publicación en GitHub ---------- */
+const GH_KEY='agenda-gh';
+function ghLeer(){ let g={}; try{ g=JSON.parse(localStorage.getItem(GH_KEY)||'{}'); }catch(e){}
+  const h=location.hostname, seg=location.pathname.split('/').filter(Boolean);
+  if(!g.owner && h.endsWith('.github.io')) g.owner=h.replace('.github.io','');
+  if(!g.repo && h.endsWith('.github.io') && seg.length && !seg[0].includes('.')) g.repo=seg[0];
+  return g; }
+function ghApi(g,path,opt={}){ return fetch(`https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/${path}`,
+  {...opt,headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+g.token,'X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}}); }
+function ghError(r,j){ if(r.status===401) return 'la clave no es válida o venció'; if(r.status===403) return 'la clave no tiene permiso de escritura en el repositorio'; if(r.status===404) return 'no se encontró la cuenta o el repositorio'; if(r.status===409) return 'otro cambio se publicó al tiempo, intenta de nuevo'; return (j&&j.message)||('error '+r.status); }
+async function ghPublicar(g,texto){
+  const r0=await ghApi(g,'contents/config.json'); let sha=null;
+  if(r0.ok){ sha=(await r0.json()).sha; } else if(r0.status!==404){ throw new Error(ghError(r0,await r0.json().catch(()=>null))); }
+  const fecha=new Date().toLocaleString('es-CO',{timeZone:'America/Bogota'});
+  const body={message:'Actualización desde el administrador · '+fecha, content:btoa(unescape(encodeURIComponent(texto)))}; if(sha) body.sha=sha;
+  const r=await ghApi(g,'contents/config.json',{method:'PUT',body:JSON.stringify(body)});
+  if(!r.ok) throw new Error(ghError(r,await r.json().catch(()=>null)));
+}
+function descargarCfg(n){ try{ const blob=new Blob([JSON.stringify(n,null,1)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='config.json'; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} }
+function ghPintar(){ const g=ghLeer(); $('ghOwner').value=g.owner||''; $('ghRepo').value=g.repo||''; $('ghToken').value=g.token?'••••••••••••':'';
+  $('ghMsg').style.color=g.token?'var(--ok)':'var(--gris)'; $('ghMsg').textContent=g.token?'✓ Clave guardada: Guardar publica directo en GitHub.':'Sin clave: Guardar descargará config.json para subirlo a mano.'; }
+async function ghGuardarClave(){
+  const g=ghLeer(); const t=$('ghToken').value.trim(); if(t && !t.startsWith('•')) g.token=t;
+  g.owner=$('ghOwner').value.trim(); g.repo=$('ghRepo').value.trim();
+  const m=$('ghMsg'); if(!g.token||!g.owner||!g.repo){ m.style.color='var(--mal)'; m.textContent='Completa la clave, la cuenta y el repositorio.'; return; }
+  m.style.color='var(--gris)'; m.textContent='Probando la clave…';
+  try{ const r=await ghApi(g,''); const j=await r.json().catch(()=>null);
+    if(!r.ok) throw new Error(ghError(r,j));
+    if(!(j.permissions&&(j.permissions.push||j.permissions.admin))) throw new Error('la clave no tiene permiso de escritura en el repositorio');
+    localStorage.setItem(GH_KEY,JSON.stringify(g)); ghPintar(); m.textContent='✓ Clave probada y guardada en este navegador. Guardar publicará directo en GitHub.';
+  }catch(e){ m.style.color='var(--mal)'; m.textContent='No funcionó: '+e.message+'.'; }
 }
 async function guardarAdmin(){
   if(!esAdmin) return;
@@ -849,11 +914,25 @@ async function guardarAdmin(){
     t.gmf=dec(box.querySelector('.tGmf').value); t.gmfBase=box.querySelector('.tBase').value;
     t.adicionales=[...box.querySelectorAll('tbody tr')].map(tr=>{const tp=tr.querySelector('.adT').value;const raw=tr.querySelector('.adV').value;
       return {nombre:tr.querySelector('.adN').value.trim(),tipo:tp,valor:tp==='pct'?dec(raw):num(raw)};}).filter(a=>a.nombre||a.valor>0);});
-  n.proyeccion={pct:dec($('aPrPct').value),pagaduria:$('aPrPag').value,perfil:Number($('aPrPerfil').value)||0};
+  n.proyeccion={pctMin:dec($('aPrPctMin').value),pctMayor:dec($('aPrPctMayor').value),pagaduria:$('aPrPag').value,perfil:Number($('aPrPerfil').value)||0};
   n.politica = [...document.querySelectorAll('#aPol .pol-ed')].map(d=>({titulo:d.querySelector('input').value.trim(), reglas:d.querySelector('textarea').value.split('\n').map(x=>x.trim()).filter(Boolean)})).filter(s=>s.titulo||s.reglas.length);
   const m=$('admMsg2');
+  const c1=$('aClave1').value, c2=$('aClave2').value;
+  if(c1||c2){
+    if(c1!==c2){ m.style.color='var(--mal)'; m.textContent='Las dos claves nuevas no coinciden.'; return; }
+    if(c1.length<6){ m.style.color='var(--mal)'; m.textContent='La nueva clave debe tener al menos 6 caracteres.'; return; }
+    n.adminHash = await sha(c1);
+  }
   if(!(n.tasaMV>0) || n.perfiles.some(p=>!(p.front>0))){ m.style.color='var(--mal)'; m.textContent='Revisa la tasa y el total front de cada perfil.'; return; }
-  CFG=n; refrescarTodo();
+  CFG=n; refrescarTodo(); $('aClave1').value=''; $('aClave2').value='';
+  const gh=ghLeer();
+  if(gh.token){
+    m.style.color='var(--gris)'; m.textContent='Publicando en GitHub…'; $('admGuardar').disabled=true;
+    try{ await ghPublicar(gh, JSON.stringify(n,null,1)); m.style.color='var(--ok)'; m.innerHTML='✓ Cambios publicados en GitHub. En 1–2 minutos todos los asesores los verán.'; }
+    catch(e){ m.style.color='var(--mal)'; m.innerHTML='No se pudo publicar en GitHub ('+esc(e.message)+'). Se descargó config.json para que lo subas a mano.'; descargarCfg(n); }
+    finally{ $('admGuardar').disabled=false; }
+    return;
+  }
   try{
     const blob = new Blob([JSON.stringify(n,null,1)],{type:'application/json'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='config.json';
