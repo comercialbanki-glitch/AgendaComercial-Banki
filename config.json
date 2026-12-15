@@ -26,7 +26,8 @@
   }
  },
  "proyeccion": {
-  "pct": 8,
+  "pctMin": 10,
+  "pctMayor": 5,
   "pagaduria": "Colpensiones",
   "perfil": 3
  },
@@ -169,6 +170,13 @@
    "formula": "general"
   },
   {
+   "nombre": "Asulado",
+   "activa": true,
+   "plazoMax": 180,
+   "colchon": 5000,
+   "formula": "general"
+  },
+  {
    "nombre": "Cremil",
    "activa": false,
    "plazoMax": 156,
@@ -178,13 +186,6 @@
   {
    "nombre": "Fiduprevisora",
    "activa": false,
-   "plazoMax": 180,
-   "colchon": 5000,
-   "formula": "general"
-  },
-  {
-   "nombre": "Asulado",
-   "activa": true,
    "plazoMax": 180,
    "colchon": 5000,
    "formula": "general"
