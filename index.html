@@ -875,7 +875,7 @@ function ghLeer(){ let g={}; try{ g=JSON.parse(localStorage.getItem(GH_KEY)||'{}
   if(!g.owner && h.endsWith('.github.io')) g.owner=h.replace('.github.io','');
   if(!g.repo && h.endsWith('.github.io') && seg.length && !seg[0].includes('.')) g.repo=seg[0];
   return g; }
-function ghApi(g,path,opt={}){ return fetch(`https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/${path}`,
+function ghApi(g,path,opt={}){ return fetch(`https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}${path?'/'+path:''}`,
   {...opt,headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+g.token,'X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}}); }
 function ghError(r,j){ if(r.status===401) return 'la clave no es válida o venció'; if(r.status===403) return 'la clave no tiene permiso de escritura en el repositorio'; if(r.status===404) return 'no se encontró la cuenta o el repositorio'; if(r.status===409) return 'otro cambio se publicó al tiempo, intenta de nuevo'; return (j&&j.message)||('error '+r.status); }
 async function ghPublicar(g,texto){
@@ -890,7 +890,7 @@ function descargarCfg(n){ try{ const blob=new Blob([JSON.stringify(n,null,1)],{t
 function ghPintar(){ const g=ghLeer(); $('ghOwner').value=g.owner||''; $('ghRepo').value=g.repo||''; $('ghToken').value=g.token?'••••••••••••':'';
   $('ghMsg').style.color=g.token?'var(--ok)':'var(--gris)'; $('ghMsg').textContent=g.token?'✓ Clave guardada: Guardar publica directo en GitHub.':'Sin clave: Guardar descargará config.json para subirlo a mano.'; }
 async function ghGuardarClave(){
-  const g=ghLeer(); const t=$('ghToken').value.trim(); if(t && !t.startsWith('•')) g.token=t;
+  const g=ghLeer(); const t=$('ghToken').value.trim(); if(t && !t.startsWith('•')) g.token=t.replace(/[^\x21-\x7E]/g,'');
   g.owner=$('ghOwner').value.trim(); g.repo=$('ghRepo').value.trim();
   const m=$('ghMsg'); if(!g.token||!g.owner||!g.repo){ m.style.color='var(--mal)'; m.textContent='Completa la clave, la cuenta y el repositorio.'; return; }
   m.style.color='var(--gris)'; m.textContent='Probando la clave…';
@@ -898,7 +898,7 @@ async function ghGuardarClave(){
     if(!r.ok) throw new Error(ghError(r,j));
     if(!(j.permissions&&(j.permissions.push||j.permissions.admin))) throw new Error('la clave no tiene permiso de escritura en el repositorio');
     localStorage.setItem(GH_KEY,JSON.stringify(g)); ghPintar(); m.textContent='✓ Clave probada y guardada en este navegador. Guardar publicará directo en GitHub.';
-  }catch(e){ m.style.color='var(--mal)'; m.textContent='No funcionó: '+e.message+'.'; }
+  }catch(e){ m.style.color='var(--mal)'; m.textContent='No funcionó: '+(/NetworkError|Failed to fetch|Load failed/i.test(e.message)?'el navegador no pudo conectarse con GitHub (revisa la VPN o bloqueadores de anuncios)':e.message)+'.'; }
 }
 async function guardarAdmin(){
   if(!esAdmin) return;
