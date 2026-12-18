@@ -99,7 +99,7 @@ textarea{width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1px sol
 .pol-ed .fila{display:flex;gap:8px;margin-bottom:8px}.pol-ed .fila input{font-weight:700}
 .chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px}
 .chip.si{background:var(--ok-cl);color:var(--ok)}.chip.no{background:var(--mal-cl);color:var(--mal)}.chip.co{background:var(--amarillo-cl);color:var(--aviso)}
-</style>
+.subpen{font-weight:700;color:var(--morado-osc);font-size:13px;letter-spacing:.3px;margin:10px 0 2px}#modoPen{max-width:460px}</style>
 </head>
 <body>
 <header>
@@ -141,13 +141,30 @@ textarea{width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1px sol
 
         <div class="card">
           <h2><span class="n">2</span> Capacidad de pago</h2>
+          <div class="seg" id="modoPen" style="margin-bottom:12px">
+            <button type="button" class="activo" data-mp="1">Una pensión</button>
+            <button type="button" data-mp="2">Dos pensiones (unificación)</button>
+          </div>
+          <div class="subpen" id="tituloPen1" style="display:none;margin-top:0">Pensión 1</div>
           <div class="campos">
-            <div class="full"><label>Valor pensión</label><input id="iPension" class="money" inputmode="numeric" value="3.200.000"></div>
+            <div class="full"><label id="lblPen1">Valor pensión</label><input id="iPension" class="money" inputmode="numeric" value="3.200.000"></div>
             <div id="boxLey"><label>Descuento de ley (salud)</label><input id="iLey" class="money" inputmode="numeric"><div class="ayuda" id="ayudaLey" style="display:none"></div></div>
             <div><label>Total descuentos del desprendible</label><input id="iTotDesc" class="money" inputmode="numeric" value="0"><div class="ayuda">Incluye salud y todas las libranzas actuales.</div></div>
-            <div id="boxRecoger"><label>Cuotas a recoger</label><input id="iRecoger" class="money" inputmode="numeric" value="0"><div class="ayuda">Cuotas de las obligaciones que se compran (liberan cupo).</div></div>
             <div id="boxProyP" style="display:none"><label>Pensión con aumento</label><input id="iPensionP" readonly></div>
             <div id="boxProyL" style="display:none"><label id="lblLeyP">Salud proyectada</label><input id="iLeyP" readonly></div>
+          </div>
+          <div id="boxPen2" style="display:none">
+            <div class="subpen">Pensión 2 (se unifica)</div>
+            <div class="campos">
+              <div class="full"><label>Valor de la segunda pensión</label><input id="iPension2" class="money" inputmode="numeric" value="0"></div>
+              <div id="boxLey2"><label>Descuento de ley (salud) 2</label><input id="iLey2" class="money" inputmode="numeric"><div class="ayuda" id="ayudaLey2" style="display:none"></div></div>
+              <div><label>Total descuentos del desprendible 2</label><input id="iTotDesc2" class="money" inputmode="numeric" value="0"><div class="ayuda">Descuentos de la segunda pensión.</div></div>
+              <div id="boxProyP2" style="display:none"><label>Pensión 2 con aumento</label><input id="iPensionP2" readonly></div>
+              <div id="boxProyL2" style="display:none"><label id="lblLeyP2">Salud proyectada 2</label><input id="iLeyP2" readonly></div>
+            </div>
+          </div>
+          <div class="campos" style="margin-top:6px">
+            <div id="boxRecoger"><label>Cuotas a recoger</label><input id="iRecoger" class="money" inputmode="numeric" value="0"><div class="ayuda">Cuotas de las obligaciones que se compran (liberan cupo).</div></div>
             <div><label>Descuentos que permanecen</label><input id="iPermanecen" readonly><div class="ayuda" id="ayudaPerm"></div></div>
           </div>
           <div style="margin-top:14px" id="boxCarteras">
@@ -499,7 +516,7 @@ const pct = (v,d=2) => Number(v).toLocaleString('es-CO',{minimumFractionDigits:d
 function bindMoney(el, cb=calcular){
   el.addEventListener('input',()=>{ el.value = fmtMil(num(el.value)); cb(); });
 }
-let modo='max', tipo='', proy=false, eraElegible=false, leyManual=false, ultimo=null, db=null, esAdmin=false;
+let modo='max', tipo='', proy=false, eraElegible=false, leyManual=false, dosPen=false, ley2Manual=false, ultimo=null, db=null, esAdmin=false;
 
 /* ---------- carga de configuración compartida ---------- */
 function aplicarCfg(d){
@@ -524,6 +541,13 @@ function init(){
   document.querySelectorAll('#v-calc .money').forEach(el=>bindMoney(el));
   $('iLey').addEventListener('input',()=>{leyManual=true;});
   $('iPension').addEventListener('input',()=>{leyManual=false;});
+  $('iLey2').addEventListener('input',()=>{ley2Manual=true;});
+  $('iPension2').addEventListener('input',()=>{ley2Manual=false;});
+  document.querySelectorAll('#modoPen button').forEach(b=>b.addEventListener('click',()=>{
+    dosPen = b.dataset.mp==='2';
+    document.querySelectorAll('#modoPen button').forEach(x=>x.classList.toggle('activo',x===b));
+    calcular();
+  }));
   llenarFecha();
   ['nDia','nMes','nAnio'].forEach(id=>$(id).addEventListener('change',calcular));
   $('cPag').addEventListener('change',()=>{llenarPlazos();calcular();});
@@ -616,6 +640,11 @@ function capacidad(pag,p,ley,otros){
   if(pag.formula==='cremil') return p/2 - pag.colchon - otros;   // 50% de ley sobre la pensión bruta
   return (p-ley)/2 - pag.colchon - otros;
 }
+function capacidadMulti(pag, pensiones, otros){
+  let s=0;
+  for(const x of pensiones){ if(x.p>0) s += (pag.formula==='cremil') ? x.p/2 : (x.p - x.ley)/2; }
+  return s - pag.colchon - otros;
+}
 function calcular(){
   const E = edadDesdeFecha(); const edad = E.anios;
   $('cEdadTxt').value = E.ok ? `${E.anios} años ${E.meses} ${E.meses===1?'mes':'meses'}` : 'Selecciona la fecha';
@@ -625,44 +654,66 @@ function calcular(){
   const esCremil = pag.formula==='cremil';
   $('boxLey').style.display = esCremil ? 'none' : 'block';
   if(!leyManual) $('iLey').value = fmtMil(r100(pension*pl/100));
+  /* segunda pensión (unificación) */
+  $('boxPen2').style.display = dosPen ? 'block' : 'none';
+  $('tituloPen1').style.display = dosPen ? 'block' : 'none';
+  $('lblPen1').textContent = dosPen ? 'Valor de la primera pensión' : 'Valor pensión';
+  const pension2 = dosPen ? num($('iPension2').value) : 0;
+  const pl2 = pctLey(pension2);
+  $('boxLey2').style.display = esCremil ? 'none' : 'block';
+  if(dosPen && !ley2Manual) $('iLey2').value = fmtMil(r100(pension2*pl2/100));
   $('ayudaLey').textContent = `Sugerido ${pl}% según el valor de la pensión (4% hasta 1 SMMLV, 10% hasta 2 SMMLV, 12% más de 2).`;
   $('ayudaPerm').textContent = esCremil ? 'CREMIL: total descuentos − cuotas a recoger (el descuento de ley va incluido aquí).' : 'Total descuentos − ley − cuotas a recoger.';
   $('notaPag').innerHTML = esCremil
     ? `<b>CREMIL:</b> el descuento de ley va incluido en el total de descuentos.`
     : '';
   const ley = esCremil ? 0 : num($('iLey').value);
+  const ley2 = (esCremil||!dosPen) ? 0 : num($('iLey2').value);
   const totDesc = num($('iTotDesc').value);
+  const totDesc2 = dosPen ? num($('iTotDesc2').value) : 0;
   const esLibre = tipo==='libre';
   $('boxRecoger').style.display = esLibre ? 'none' : 'block';
   $('boxCarteras').style.display = esLibre ? 'none' : 'block';
   const recoger = esLibre ? 0 : num($('iRecoger').value);
-  /* proyección con aumento */
+  /* proyección con aumento — cada pensión con su propio % */
   const PR = CFG.proyeccion;
+  const pctDe = v => Number(v<=SMMLV ? PR.pctMin : PR.pctMayor)||0;
   const elegible = pag.nombre===PR.pagaduria && pension>0;
-  const esMin = pension<=SMMLV;
-  const pctAum = Number(esMin ? PR.pctMin : PR.pctMayor)||0;
-  const pctTxt = String(pctAum).replace('.',',');
   const lockPerf = proy && tipo!=='compra';
   if(!elegible) proy=false; else if(!eraElegible) proy=true;
   eraElegible=elegible;
   $('btnProy').disabled = !elegible;
-  $('btnProy').textContent = `Con aumento (+${pctTxt}%)`;
+  const pct1 = pctDe(pension), pct2 = pctDe(pension2);
+  const dos = dosPen && pension2>0;
+  $('btnProy').textContent = (dos && pct1!==pct2) ? 'Con aumento' : `Con aumento (+${String(pct1).replace('.',',')}%)`;
   document.querySelectorAll('#proy button').forEach(x=>x.classList.toggle('activo',(x.dataset.p==='1')===proy));
-  $('ayudaProy').innerHTML = elegible
-    ? (proy ? `${esMin?'Pensión de salario mínimo':'Pensión mayor a 1 SMMLV'}: aumento del <b>${pctTxt}%</b>. ${tipo==='compra'?'Compra de cartera: puedes elegir cualquier perfil.':'Libre inversión: solo aplica el '+(CFG.perfiles[PR.perfil]?CFG.perfiles[PR.perfil].nombre:'perfil asignado')+'.'}` : `Disponible para ${PR.pagaduria}: ${esMin?'salario mínimo +'+pctTxt+'%':'pensión mayor a 1 SMMLV +'+pctTxt+'%'}.`)
-    : `Solo para pensiones de ${PR.pagaduria}.`;
+  const perfTxt = tipo==='compra' ? 'Compra de cartera: puedes elegir cualquier perfil.' : 'Libre inversión: solo aplica el '+(CFG.perfiles[PR.perfil]?CFG.perfiles[PR.perfil].nombre:'perfil asignado')+'.';
+  if(!elegible){
+    $('ayudaProy').innerHTML = `Solo para pensiones de ${PR.pagaduria}.`;
+  } else if(!proy){
+    $('ayudaProy').innerHTML = dos ? `Disponible para ${PR.pagaduria}: cada pensión se proyecta con su propio aumento.` : `Disponible para ${PR.pagaduria}: ${pension<=SMMLV?'salario mínimo +'+String(pct1).replace('.',',')+'%':'pensión mayor a 1 SMMLV +'+String(pct1).replace('.',',')+'%'}.`;
+  } else if(dos){
+    $('ayudaProy').innerHTML = `Pensión 1: aumento del <b>${String(pct1).replace('.',',')}%</b> · Pensión 2: aumento del <b>${String(pct2).replace('.',',')}%</b> (cada una según su valor). ${perfTxt}`;
+  } else {
+    $('ayudaProy').innerHTML = `${pension<=SMMLV?'Pensión de salario mínimo':'Pensión mayor a 1 SMMLV'}: aumento del <b>${String(pct1).replace('.',',')}%</b>. ${perfTxt}`;
+  }
   const perfIdx = Math.min(Math.max(0,PR.perfil), CFG.perfiles.length-1);
   [...$('iPerfil').options].forEach((o,i)=>{o.disabled = lockPerf && i!==perfIdx;});
   if(lockPerf) $('iPerfil').value = perfIdx;
   $('iPerfil').disabled = lockPerf;
   $('ayudaPerfil').textContent = lockPerf ? `Bloqueado: en libre inversión con proyección solo va ${CFG.perfiles[perfIdx].nombre}.` : '';
-  const fx = proy ? 1+pctAum/100 : 1;
-  const pensionC = Math.round(pension*fx), leyC = !proy||esCremil ? ley : r100(pensionC*pl/100);
+  const fx1 = proy ? 1+pct1/100 : 1, fx2 = proy ? 1+pct2/100 : 1;
+  const pensionC = Math.round(pension*fx1), leyC = !proy||esCremil ? ley : r100(pensionC*pl/100);
+  const pension2C = Math.round(pension2*fx2), ley2C = !proy||esCremil ? ley2 : r100(pension2C*pl2/100);
   $('lblLeyP').textContent=`Salud proyectada (${pl}%)`;
+  $('lblLeyP2').textContent=`Salud proyectada 2 (${pl2}%)`;
   $('boxProyP').style.display=$('boxProyL').style.display=proy?'block':'none';
+  $('boxProyP2').style.display=$('boxProyL2').style.display=(proy&&dosPen)?'block':'none';
   $('iPensionP').value=$$(pensionC); $('iLeyP').value=$$(leyC);
-  const permanecen = Math.max(0, totDesc - ley - recoger);
+  $('iPensionP2').value=$$(pension2C); $('iLeyP2').value=$$(ley2C);
+  const permanecen = Math.max(0, (totDesc - ley) + (dosPen ? (totDesc2 - ley2) : 0) - recoger);
   $('iPermanecen').value = $$(permanecen);
+  $('ayudaPerm').textContent = dosPen ? 'Suma de descuentos de las dos pensiones − salud − cuotas a recoger.' : (esCremil ? 'CREMIL: total descuentos − cuotas a recoger (el descuento de ley va incluido aquí).' : 'Total descuentos − ley − cuotas a recoger.');
   const carteras = esLibre ? [] : leerCarteras();
   const totalCartera = carteras.reduce((a,c)=>a+c.saldo,0);
   const n = Number($('iPlazo').value)||0;
@@ -670,7 +721,8 @@ function calcular(){
   const i = CFG.tasaMV/100;
   const factor = n ? i/(1-Math.pow(1+i,-n)) : 0;
   const fs = factor + CFG.seguroMillon/1e6;
-  const cupo = Math.max(0, capacidad(pag,pensionC,leyC,permanecen));
+  const pensiones = dosPen ? [{p:pensionC,ley:leyC},{p:pension2C,ley:ley2C}] : [{p:pensionC,ley:leyC}];
+  const cupo = Math.max(0, capacidadMulti(pag,pensiones,permanecen));
   const tope = CFG.topesEdad.find(r=>edad>=r.desde && edad<=r.hasta);
   const maxCap = fs>0 ? Math.floor(cupo/fs) : 0;
   const maxMonto = tope ? Math.min(maxCap, tope.montoMax) : 0;
@@ -698,8 +750,9 @@ function calcular(){
   if(modo==='sol' && cuotaDes>cupo+1) err.push(`La cuota deseada (${$$(cuotaDes)}) supera el cupo disponible (${$$(cupo)}).`);
   if(!E.ok) err.push('Selecciona la fecha de nacimiento.');
   if(!tipo) err.push('Selecciona el tipo de crédito: Libre inversión o Compra de cartera.');
+  if(dosPen && pension2<=0) err.push('Ingresa el valor de la segunda pensión que se unifica.');
   if(tipo==='compra' && !carteras.length) av.push('Compra de cartera: agrega las obligaciones a comprar con su saldo.');
-  if(proy) av.push(`Proyección con aumento del ${pctTxt}%: el crédito se ajusta al decreto de aumento de la pensión.`);
+  if(proy) av.push(dos ? `Proyección con aumento: cada pensión se ajusta al decreto que le corresponde.` : `Proyección con aumento del ${String(pct1).replace('.',',')}%: el crédito se ajusta al decreto de aumento de la pensión.`);
   if(monto>0 && neto<=0) err.push('El monto no alcanza para cubrir las compras de cartera y el descuento FGA.');
   if(modo==='max' && tope && maxCap>tope.montoMax) av.push(`El monto queda limitado por la edad (${$$(tope.montoMax)}).`);
   const est=$('estado');
@@ -719,7 +772,7 @@ function calcular(){
     + `<tr class="tot"><td>Neto a desembolsar</td><td>${$$(netoP)}</td></tr>`;
   const ok = !err.length && monto>0;
   $('btnWa').disabled=!ok; $('btnPdf').disabled=!ok;
-  ultimo={edad,E,pag,pension,ley,cupo,n,perfil,monto,cuota,fga,carteras,totalCartera,neto:netoP,comGanar,ok,tipo:TC?TC.nombre:'',gmf,adic,proy,pensionC,pr:PR};
+  ultimo={edad,E,pag,pension,ley,cupo,n,perfil,monto,cuota,fga,carteras,totalCartera,neto:netoP,comGanar,ok,tipo:TC?TC.nombre:'',gmf,adic,proy,pensionC,dosPen,pr:PR};
 }
 
 /* ---------- salidas ---------- */
@@ -727,13 +780,14 @@ function setMsg(t,ok=true){const m=$('msg');m.style.color=ok?'var(--ok)':'var(--
 async function copiarWhatsApp(){
   const u=ultimo; if(!u||!u.ok) return;
   const t=[`*Banki · Liquidación de crédito* 💜💛`,``,
+    u.dosPen?`• Unificación de 2 pensiones`:null,
     `• *Neto a desembolsar: ${$$(u.neto)}*`,
     `• Monto del crédito: ${$$(u.monto)}`,
     `• Cuota mensual total: ${$$(u.cuota)}`,
     `• Cupo de cuota disponible: ${$$(u.cupo)}`,
     `• Tasa: ${pct(CFG.tasaMV)} NMV`,
     `• Plazo: ${u.n} meses`,``,
-    `Liquidación preliminar, sujeta a estudio y aprobación.`].join('\n');
+    `Liquidación preliminar, sujeta a estudio y aprobación.`].filter(x=>x!=null).join('\n');
   try{await navigator.clipboard.writeText(t);setMsg('Copiado. Pégalo en WhatsApp.');}
   catch(e){setMsg('No se pudo copiar en este navegador.',false);}
 }
@@ -751,7 +805,7 @@ async function descargarPDF(){
   doc.text(new Date().toLocaleDateString('es-CO',{day:'2-digit',month:'long',year:'numeric'}),W-M,62,{align:'right'});
   const base={theme:'plain',margin:{left:M,right:M},styles:{font:'helvetica',fontSize:11,cellPadding:6,textColor:[29,23,48]},columnStyles:{0:{textColor:[107,104,128],cellWidth:260},1:{halign:'right',fontStyle:'bold'}}};
   doc.setTextColor(...osc); doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.text('Condiciones',M,125);
-  doc.autoTable({...base,startY:132,body:[['Monto del crédito',$$(u.monto)],['Cuota mensual total',$$(u.cuota)],['Cupo de cuota disponible',$$(u.cupo)],['Tasa',pct(CFG.tasaMV)+' NMV'],['Plazo',u.n+' meses']]});
+  doc.autoTable({...base,startY:132,body:[...(u.dosPen?[['Crédito','Unificación de 2 pensiones']]:[]),['Monto del crédito',$$(u.monto)],['Cuota mensual total',$$(u.cuota)],['Cupo de cuota disponible',$$(u.cupo)],['Tasa',pct(CFG.tasaMV)+' NMV'],['Plazo',u.n+' meses']]});
   let y=doc.lastAutoTable.finalY+24;
   doc.setTextColor(...osc); doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.text('Desembolso',M,y);
   const filas=[['NETO A DESEMBOLSAR',$$(u.neto)]];
