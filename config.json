@@ -127,7 +127,8 @@
    "reglas": [
     "Se compra hasta 3 carteras del desprendible de diferentes entidades",
     "CREMIL Y CASUR hasta 2 compras de cartera (No se compra Banco Union en CREMIL)",
-    "Se recogen todas las entidades (segun politica)"
+    "Se recogen todas las entidades (segun politica interna, excepto Credialianza, Tu Respaldo y Finsocial)",
+    "Se compra Banco union, Mission y Lagobo (Bajo excepción, sujeto a decisión de fabrica)"
    ]
   },
   {
