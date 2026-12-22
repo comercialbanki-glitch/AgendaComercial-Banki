@@ -266,7 +266,7 @@ textarea{width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1px sol
       </div>
       <div class="card">
         <h2>Proyección con aumento</h2>
-        <p class="ayuda" style="margin-top:0">Solo para la pagaduría elegida. El sistema detecta si la pensión es de salario mínimo o mayor y aplica el % que corresponde; la salud se recalcula sobre la pensión con aumento. En libre inversión bloquea los demás perfiles; en compra de cartera deja elegir todos.</p>
+        <p class="ayuda" style="margin-top:0">Solo para la pagaduría elegida. El sistema detecta si la pensión es de salario mínimo o mayor y aplica el % que corresponde; la salud se recalcula sobre la pensión con aumento, con los rangos de ley 2027: 4% la mínima, 10% hasta $5.783.238 y 12% desde $5.783.239. En libre inversión bloquea los demás perfiles; en compra de cartera deja elegir todos.</p>
         <div class="campos">
           <div><label>Aumento pensión de salario mínimo (%)</label><input id="aPrPctMin" inputmode="decimal"></div>
           <div><label>Aumento pensión mayor a 1 SMMLV (%)</label><input id="aPrPctMayor" inputmode="decimal"></div>
@@ -324,6 +324,7 @@ textarea{width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1px sol
 <script>
 const LOGO = document.querySelector('.logo img').src;
 const SMMLV = 1750905;
+const SMMLV_PROY = 1927746; /* salario mínimo 2027: rangos de salud de la proyección */
 const DEFAULTS = {
  "tipos": {
   "libre":  {"nombre":"Libre inversión","gmf":0.4,"gmfBase":"monto","adicionales":[]},
@@ -634,7 +635,10 @@ function edadDesdeFecha(){
 
 /* ---------- cálculo ---------- */
 const r100 = v => Math.ceil(Math.round(v)/100)*100;
-function pctLey(p){ return p<=SMMLV ? 4 : (p<=2*SMMLV ? 10 : 12); }
+/* salud de ley: 4% hasta 1 SMMLV · 10% hasta 3 SMMLV · 12% más de 3 (Ley 2294 de 2023) */
+function pctLey(p, sm=SMMLV){ return p<=sm ? 4 : (p<=3*sm ? 10 : 12); }
+/* proyección: 4% solo si hoy es pensión mínima; las demás 10% hasta 3 SMMLV proyectados y 12% por encima */
+function pctLeyProy(hoy, proyectada, sm){ return hoy<=SMMLV ? 4 : Math.max(10, pctLey(proyectada, sm)); }
 function capacidad(pag,p,ley,otros){
   if(p<=0) return 0;
   if(pag.formula==='cremil') return p/2 - pag.colchon - otros;   // 50% de ley sobre la pensión bruta
@@ -662,7 +666,7 @@ function calcular(){
   const pl2 = pctLey(pension2);
   $('boxLey2').style.display = esCremil ? 'none' : 'block';
   if(dosPen && !ley2Manual) $('iLey2').value = fmtMil(r100(pension2*pl2/100));
-  $('ayudaLey').textContent = `Sugerido ${pl}% según el valor de la pensión (4% hasta 1 SMMLV, 10% hasta 2 SMMLV, 12% más de 2).`;
+  $('ayudaLey').textContent = `Sugerido ${pl}% según el valor de la pensión (4% hasta 1 SMMLV, 10% hasta 3 SMMLV, 12% más de 3).`;
   $('ayudaPerm').textContent = esCremil ? 'CREMIL: total descuentos − cuotas a recoger (el descuento de ley va incluido aquí).' : 'Total descuentos − ley − cuotas a recoger.';
   $('notaPag').innerHTML = esCremil
     ? `<b>CREMIL:</b> el descuento de ley va incluido en el total de descuentos.`
@@ -703,10 +707,11 @@ function calcular(){
   $('iPerfil').disabled = lockPerf;
   $('ayudaPerfil').textContent = lockPerf ? `Bloqueado: en libre inversión con proyección solo va ${CFG.perfiles[perfIdx].nombre}.` : '';
   const fx1 = proy ? 1+pct1/100 : 1, fx2 = proy ? 1+pct2/100 : 1;
-  const pensionC = Math.round(pension*fx1), leyC = !proy||esCremil ? ley : r100(pensionC*pl/100);
-  const pension2C = Math.round(pension2*fx2), ley2C = !proy||esCremil ? ley2 : r100(pension2C*pl2/100);
-  $('lblLeyP').textContent=`Salud proyectada (${pl}%)`;
-  $('lblLeyP2').textContent=`Salud proyectada 2 (${pl2}%)`;
+  /* la salud proyectada se ubica en los rangos de ley con el salario mínimo 2027 */
+  const pensionC = Math.round(pension*fx1), plP = pctLeyProy(pension, pensionC, SMMLV_PROY), leyC = !proy||esCremil ? ley : r100(pensionC*plP/100);
+  const pension2C = Math.round(pension2*fx2), pl2P = pctLeyProy(pension2, pension2C, SMMLV_PROY), ley2C = !proy||esCremil ? ley2 : r100(pension2C*pl2P/100);
+  $('lblLeyP').textContent=`Salud proyectada (${plP}%)`;
+  $('lblLeyP2').textContent=`Salud proyectada 2 (${pl2P}%)`;
   $('boxProyP').style.display=$('boxProyL').style.display=proy?'block':'none';
   $('boxProyP2').style.display=$('boxProyL2').style.display=(proy&&dosPen)?'block':'none';
   $('iPensionP').value=$$(pensionC); $('iLeyP').value=$$(leyC);
