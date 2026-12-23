@@ -26,7 +26,7 @@
   }
  },
  "proyeccion": {
-  "pctMin": 10,
+  "pctMin": 10.1,
   "pctMayor": 5,
   "pagaduria": "Colpensiones",
   "perfil": 3
@@ -157,7 +157,7 @@
    "formula": "general"
   },
   {
-   "nombre": "CASUR",
+   "nombre": "Casur",
    "activa": true,
    "plazoMax": 156,
    "colchon": 20000,
